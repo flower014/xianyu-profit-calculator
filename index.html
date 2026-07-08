@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>闲鱼利润与报价辅助看板</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'dark-bg': '#0F172A',
+                        'dark-card': '#1E293B',
+                        'dark-text': '#94A3B8',
+                        'brand': '#6366F1',
+                        'success': '#10B981',
+                        'danger': '#EF4444'
+                    },
+                    animation: {
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                        'scale-hover': 'scale-hover 0.2s ease-out'
+                    },
+                    keyframes: {
+                        glow: {
+                            '0%': { boxShadow: '0 0 5px rgba(99, 102, 241, 0.3)' },
+                            '100%': { boxShadow: '0 0 20px rgba(99, 102, 241, 0.6)' }
+                        },
+                        'scale-hover': {
+                            '0%': { transform: 'scale(1)' },
+                            '100%': { transform: 'scale(1.02)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0F172A;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        .input-glow:focus {
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        @keyframes glow {
+            0% { box-shadow: 0 0 5px rgba(99, 102, 241, 0.3); }
+            100% { box-shadow: 0 0 20px rgba(99, 102, 241, 0.6); }
+        }
+        .btn-hover:hover {
+            transform: scale(1.02);
+        }
+    </style>
+</head>
+<body class="min-h-screen text-white">
+    <div class="container mx-auto px-4 py-6 max-w-6xl">
+        <header class="flex items-center justify-between mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-gradient-to-br from-brand to-indigo-400 rounded-xl flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <h1 class="text-xl font-bold bg-gradient-to-r from-brand to-indigo-300 bg-clip-text text-transparent">闲鱼利润与报价辅助看板</h1>
+            </div>
+            <div class="flex items-center gap-4 text-dark-text">
+                <span id="current-time"></span>
+                <span class="flex items-center gap-1">
+                    <span class="w-2 h-2 bg-success rounded-full animate-pulse"></span>
+                    运行中
+                </span>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="space-y-4">
+                <div class="bg-dark-card rounded-xl p-6 border border-slate-700/50">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        成本输入
+                    </h2>
+                    <div id="cost-inputs" class="space-y-4">
+                        <div>
+                            <label class="block text-sm text-dark-text mb-1">采购成本 (元)</label>
+                            <input type="number" id="cost-purchase" placeholder="输入拿货底价" class="w-full bg-dark-bg border border-slate-600 rounded-lg px-4 py-3 text-white placeholder:text-slate-500 focus:outline-none focus:border-brand input-glow transition-all" oninput="calculate()">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-dark-text mb-1">快递物流费 (元)</label>
+                            <input type="number" id="cost-shipping" placeholder="寄给买家的运费" class="w-full bg-dark-bg border border-slate-600 rounded-lg px-4 py-3 text-white placeholder:text-slate-500 focus:outline-none focus:border-brand input-glow transition-all" oninput="calculate()">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-dark-text mb-1">额外服务/安装费 (元)</label>
+                            <input type="number" id="cost-service" placeholder="大件安装等额外支出，默认为 0" value="0" class="w-full bg-dark-bg border border-slate-600 rounded-lg px-4 py-3 text-white placeholder:text-slate-500 focus:outline-none focus:border-brand input-glow transition-all" oninput="calculate()">
+                        </div>
+                        <div>
+                            <label class="block text-sm text-dark-text mb-1">预期退货折损/风险金 (元)</label>
+                            <input type="number" id="cost-risk" placeholder="预留退换货对冲资金，默认为 0" value="0" class="w-full bg-dark-bg border border-slate-600 rounded-lg px-4 py-3 text-white placeholder:text-slate-500 focus:outline-none focus:border-brand input-glow transition-all" oninput="calculate()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-dark-card rounded-xl p-6 border border-slate-700/50">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        期望目标
+                    </h2>
+                    <div id="target-inputs" class="space-y-4">
+                        <div>
+                            <label class="block text-sm text-dark-text mb-1">期望纯利润 (元)</label>
+                            <input type="number" id="target-profit" placeholder="这一单最少想净赚多少钱" class="w-full bg-dark-bg border border-slate-600 rounded-lg px-4 py-3 text-white placeholder:text-slate-500 focus:outline-none focus:border-brand input-glow transition-all" oninput="calculate()">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div class="bg-gradient-to-br from-brand/20 to-indigo-900/30 rounded-xl p-6 border border-brand/30">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                        </svg>
+                        计算结果
+                    </h2>
+                    <div id="result-panel" class="space-y-6">
+                        <div class="text-center py-4">
+                            <p class="text-dark-text text-sm mb-2">建议售价</p>
+                            <p id="result-price" class="text-5xl font-bold text-brand">¥0.00</p>
+                        </div>
+                        <div class="flex justify-between items-center bg-dark-card/50 rounded-lg px-4 py-3">
+                            <span class="text-dark-text">底线保本价</span>
+                            <span id="result-break-even" class="text-lg font-semibold text-danger">¥0.00</span>
+                        </div>
+                        <div id="profit-bubble" class="hidden bg-success/20 border border-success/50 rounded-full px-4 py-2 text-center">
+                            <span class="text-success font-medium">此单预计净赚 ¥<span id="profit-amount">0</span>，毛利 <span id="profit-margin">0</span>%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-dark-card rounded-xl p-6 border border-slate-700/50">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                        </svg>
+                        砍价策略阶梯表
+                    </h2>
+                    <div id="pricing-table" class="space-y-3">
+                        <div class="bg-gradient-to-r from-indigo-900/50 to-dark-bg border border-indigo-500/30 rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-indigo-300 font-medium">引流标价</span>
+                                <span id="price-drain" class="text-xl font-bold text-indigo-400">¥0.00</span>
+                            </div>
+                            <p class="text-xs text-dark-text">建议售价的 85%，用于主页引流，实际私聊转标准首发价</p>
+                        </div>
+                        <div class="bg-gradient-to-r from-brand/20 to-dark-bg border border-brand/30 rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-brand font-medium">标准首发价</span>
+                                <span id="price-standard" class="text-xl font-bold text-brand">¥0.00</span>
+                            </div>
+                            <p class="text-xs text-dark-text">建议售价的 110%，预留给买家砍价的空间</p>
+                        </div>
+                        <div class="bg-gradient-to-r from-slate-800/50 to-dark-bg border border-slate-600/30 rounded-lg p-4">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-dark-text font-medium">底线不可砍价</span>
+                                <span id="price-bottom" class="text-xl font-bold text-danger">¥0.00</span>
+                            </div>
+                            <p class="text-xs text-dark-text">即保本价，低于此价格将亏损</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-dark-card rounded-xl p-6 border border-slate-700/50">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        导出复制
+                    </h2>
+                    <div id="export-section" class="space-y-4">
+                        <button onclick="copyReport()" class="w-full bg-gradient-to-r from-brand to-indigo-500 hover:from-brand/90 hover:to-indigo-400 text-white font-semibold py-3 px-6 rounded-lg btn-hover transition-all flex items-center justify-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                            复制报价分析
+                        </button>
+                        <div id="copy-status" class="hidden text-center text-sm text-success">✓ 复制成功，已保存到剪贴板</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function updateTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            document.getElementById('current-time').textContent = timeStr;
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        function calculate() {
+            const purchase = parseFloat(document.getElementById('cost-purchase').value) || 0;
+            const shipping = parseFloat(document.getElementById('cost-shipping').value) || 0;
+            const service = parseFloat(document.getElementById('cost-service').value) || 0;
+            const risk = parseFloat(document.getElementById('cost-risk').value) || 0;
+            const profit = parseFloat(document.getElementById('target-profit').value) || 0;
+
+            const breakEven = purchase + shipping + service + risk;
+            const suggestedPrice = breakEven + profit;
+            const margin = suggestedPrice > 0 ? (profit / suggestedPrice * 100).toFixed(1) : 0;
+
+            document.getElementById('result-break-even').textContent = '¥' + breakEven.toFixed(2);
+            document.getElementById('result-price').textContent = '¥' + suggestedPrice.toFixed(2);
+
+            const profitBubble = document.getElementById('profit-bubble');
+            if (suggestedPrice > 0 && profit > 0) {
+                profitBubble.classList.remove('hidden');
+                document.getElementById('profit-amount').textContent = profit.toFixed(2);
+                document.getElementById('profit-margin').textContent = margin;
+            } else {
+                profitBubble.classList.add('hidden');
+            }
+
+            const drainPrice = suggestedPrice * 0.85;
+            const standardPrice = suggestedPrice * 1.10;
+
+            document.getElementById('price-drain').textContent = '¥' + drainPrice.toFixed(2);
+            document.getElementById('price-standard').textContent = '¥' + standardPrice.toFixed(2);
+            document.getElementById('price-bottom').textContent = '¥' + breakEven.toFixed(2);
+        }
+
+        function copyReport() {
+            const purchase = parseFloat(document.getElementById('cost-purchase').value) || 0;
+            const shipping = parseFloat(document.getElementById('cost-shipping').value) || 0;
+            const service = parseFloat(document.getElementById('cost-service').value) || 0;
+            const risk = parseFloat(document.getElementById('cost-risk').value) || 0;
+            const profit = parseFloat(document.getElementById('target-profit').value) || 0;
+
+            const breakEven = purchase + shipping + service + risk;
+            const suggestedPrice = breakEven + profit;
+            const margin = suggestedPrice > 0 ? (profit / suggestedPrice * 100).toFixed(1) : 0;
+
+            const drainPrice = suggestedPrice * 0.85;
+            const standardPrice = suggestedPrice * 1.10;
+
+            const report = `【闲鱼报价分析报告】\n\n📊 成本明细：\n- 采购成本：¥${purchase.toFixed(2)}\n- 快递物流费：¥${shipping.toFixed(2)}\n- 额外服务/安装费：¥${service.toFixed(2)}\n- 预期退货折损/风险金：¥${risk.toFixed(2)}\n\n💰 计算结果：\n- 底线保本价：¥${breakEven.toFixed(2)}\n- 建议倒推售价：¥${suggestedPrice.toFixed(2)}\n- 期望纯利润：¥${profit.toFixed(2)}\n- 综合毛利率：${margin}%\n\n🎯 砍价策略：\n- 引流标价：¥${drainPrice.toFixed(2)}（建议售价的 85%，用于主页引流）\n- 标准首发价：¥${standardPrice.toFixed(2)}（建议售价的 110%，预留砍价空间）\n- 底线不可砍价：¥${breakEven.toFixed(2)}（低于此价格将亏损）`;
+
+            const textarea = document.createElement('textarea');
+            textarea.value = report;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                const status = document.getElementById('copy-status');
+                status.classList.remove('hidden');
+                setTimeout(() => {
+                    status.classList.add('hidden');
+                }, 2000);
+            } catch (err) {
+                alert('复制失败，请手动复制');
+            }
+            document.body.removeChild(textarea);
+        }
+        calculate();
+    </script>
+</body>
+</html>
